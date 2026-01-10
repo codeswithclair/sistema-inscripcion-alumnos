@@ -42,6 +42,10 @@ The database is composed of multiple related entities that model an academic enr
 
 All tables are connected using **primary keys and foreign keys**, ensuring referential integrity.
 
+## 🗺️ Database Diagram
+
+![Database Diagram](Images/database-diagram.png)
+
 -- 
 
 ## 🗂️ Project Structure
