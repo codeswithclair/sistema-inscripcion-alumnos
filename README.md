@@ -48,32 +48,34 @@ All tables are connected using **primary keys and foreign keys**, ensuring refer
 
 -- 
 
-## 🗂️ Project Structure
-init.py
-conexion.py # Database connection
+## 📂 Project Structure
 
-Forms/
-init.py
-login_form.py
-admin_form.py
-admin_form.py
-alumnos_form.py
-inscripcion_form.py
-instituciones_form.py
-perfil_alumno.py
-
-TablasIUD/
-init.py
-carreras_form.py
-generos_forms.py
-nacionalidad_forms.py
-
-Images/
-TECNM LOGO.png
-
-mainapp.py # Main application entry point
-gaddna.yaml # Configuration file
-
+```text
+📁 MY_REGISTRO_ALUMNOS
+│
+├── 📁 database
+│   └── conexion.py
+│
+├── 📁 forms
+│   ├── __init__.py
+│   ├── admin_form.py
+│   ├── alumnos_form.py
+│   ├── inscripcion_form.py
+│   ├── instituciones_form.py
+│   ├── login_form.py
+│   └── perfil_alumno.py
+│
+├── 📁 tablas_iud
+│   ├── carreras_form.py
+│   ├── generos_form.py
+│   └── nacionalidad_form.py
+│
+├── 📁 images
+│   └── logo.png
+│
+├── __init__.py
+└── main.py
+```
 ## ⚙️ Key Features
 - Student registration and enrollment
 - Login system with admin access
