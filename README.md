@@ -1,4 +1,4 @@
-# sistema-inscripcion-alumnos
+# System-Inscription-students
 Database system for student registration and enrollment management using MySQL and PYTHON.
 
 ## 📝 Overview
