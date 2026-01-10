@@ -1,0 +1,213 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+from DATABASE.conexion import conectar_bd
+
+class CarrerasForm(tk.Toplevel):
+    def __init__(self, master=None):
+        super().__init__(master)
+        self.title("Gestion de Carreras")
+        self.geometry("650x450")
+        self.resizable(False, False)
+        self.config(bg="#f0f4f7")
+
+        # centrar ventana
+        self.update_idletasks()
+        width, height = 650, 450
+        x = (self.winfo_screenwidth() // 2) - (width // 2)
+        y = (self.winfo_screenheight() // 2) - (height // 2)
+        self.geometry(f"{width}x{height}+{x}+{y}")
+
+        # formulario de entrada
+        input_frame = tk.Frame(self, bg="#f0f4f7")
+        input_frame.pack(pady=10, padx=20, fill="x")
+
+        # id carrera
+        tk.Label(input_frame, text="ID Carrera:", bg="#f0f4f7").grid(row=0, column=0, sticky="e")
+        self.entry_id = tk.Entry(input_frame, width=10, fg="gray")
+        self.entry_id.insert(0, "Ingrese ID (máx 6 dígitos)")
+        self.entry_id.grid(row=0, column=1, padx=5, pady=5)
+        self.entry_id.bind("<FocusIn>", self.clear_placeholder)
+        self.entry_id.bind("<FocusOut>", self.buscar_carrera)
+        self.entry_id.bind("<KeyRelease>", self.validar_id)
+        self.entry_id.bind("<Return>", lambda e: self.entry_nombre.focus())
+
+        # nombre
+        tk.Label(input_frame, text="Nombre:", bg="#f0f4f7").grid(row=1, column=0, sticky="e")
+        self.entry_nombre = tk.Entry(input_frame, width=30, fg="gray")
+        self.entry_nombre.insert(0, "Nombre (máx 100 caracteres)")
+        self.entry_nombre.grid(row=1, column=1, padx=5, pady=5)
+        self.entry_nombre.bind("<FocusIn>", self.clear_placeholder)
+        self.entry_nombre.bind("<KeyRelease>", self.validar_nombre)
+        self.entry_nombre.bind("<Return>", lambda e: self.btn_guardar.focus())
+
+        # botones
+        btn_frame = tk.Frame(self, bg="#f0f4f7")
+        btn_frame.pack(pady=10)
+        self.btn_guardar = tk.Button(btn_frame, text="Guardar", command=self.guardar_carrera, state="disabled")
+        self.btn_guardar.grid(row=0, column=0, padx=5)
+        self.btn_actualizar = tk.Button(btn_frame, text="Actualizar", command=self.actualizar_carrera, state="disabled")
+        self.btn_actualizar.grid(row=0, column=1, padx=5)
+        self.btn_eliminar = tk.Button(btn_frame, text="Eliminar", command=self.eliminar_carrera, state="disabled")
+        self.btn_eliminar.grid(row=0, column=2, padx=5)
+
+        # tabla con scroll
+        table_frame = tk.Frame(self, bg="#f0f4f7")
+        table_frame.pack(pady=10, padx=20, fill="both", expand=True)
+        scroll_y = ttk.Scrollbar(table_frame, orient="vertical")
+        scroll_y.pack(side="right", fill="y")
+        scroll_x = ttk.Scrollbar(table_frame, orient="horizontal")
+        scroll_x.pack(side="bottom", fill="x")
+
+        self.tree = ttk.Treeview(table_frame, columns=("ID", "Nombre"), show="headings",
+                                 yscrollcommand=scroll_y.set, xscrollcommand=scroll_x.set)
+        self.tree.heading("ID", text="ID Carrera")
+        self.tree.heading("Nombre", text="Nombre")
+        self.tree.column("ID", width=100, anchor="center")
+        self.tree.column("Nombre", width=250, anchor="w")
+        self.tree.pack(fill="both", expand=True)
+        scroll_y.config(command=self.tree.yview)
+        scroll_x.config(command=self.tree.xview)
+        self.tree.bind("<<TreeviewSelect>>", self.seleccionar_carrera)
+
+        self.cargar_datos()
+
+    def clear_placeholder(self, event):
+        if event.widget.get() in ["Ingrese ID (máx 6 dígitos)", "Nombre (máx 100 caracteres)"]:
+            event.widget.delete(0, tk.END)
+            event.widget.config(fg="black")
+
+    def validar_id(self, event=None):
+        id_carrera = self.entry_id.get().strip()
+        if not id_carrera.isdigit() or len(id_carrera) > 6:
+            self.entry_id.delete(6, tk.END)
+
+    def validar_nombre(self, event=None):
+        nombre = self.entry_nombre.get().strip()
+        if len(nombre) > 100:
+            self.entry_nombre.delete(100, tk.END)
+
+    def buscar_carrera(self, event=None):
+        id_carrera = self.entry_id.get().strip()
+        if not id_carrera.isdigit():
+            return
+
+        try:
+            conn = conectar_bd()
+            cursor = conn.cursor()
+            cursor.execute("SELECT nombre FROM Carreras WHERE id_carrera = %s", (id_carrera,))
+            row = cursor.fetchone()
+            conn.close()
+
+            if row:
+                self.entry_nombre.delete(0, tk.END)
+                self.entry_nombre.insert(0, row[0])
+                self.btn_guardar.config(state="disabled")
+                self.btn_actualizar.config(state="normal")
+                self.btn_eliminar.config(state="normal")
+            else:
+                self.entry_nombre.delete(0, tk.END)
+                self.btn_guardar.config(state="normal")
+                self.btn_actualizar.config(state="disabled")
+                self.btn_eliminar.config(state="disabled")
+        except Exception as e:
+            messagebox.showerror("Error", f"Error al buscar: {e}")
+
+    def guardar_carrera(self):
+        id_carrera = self.entry_id.get().strip()
+        nombre = self.entry_nombre.get().strip()
+
+        if not id_carrera or not nombre:
+            messagebox.showwarning("Advertencia", "No puedes dejar campos vacíos")
+            return
+
+        try:
+            conn = conectar_bd()
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM Carreras WHERE id_carrera = %s", (id_carrera,))
+            if cursor.fetchone():
+                messagebox.showwarning("Advertencia", "Ya existe esa carrera!")
+                return
+
+            cursor.execute("INSERT INTO Carreras (id_carrera, nombre) VALUES (%s, %s)", (id_carrera, nombre))
+            conn.commit()
+            conn.close()
+            messagebox.showinfo("Éxito", "Carrera guardada!")
+            self.cargar_datos()
+            self.limpiar_campos()
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo guardar: {e}")
+
+    def actualizar_carrera(self):
+        id_carrera = self.entry_id.get().strip()
+        nombre = self.entry_nombre.get().strip()
+
+        if not id_carrera or not nombre:
+            messagebox.showwarning("Advertencia", "No puedes dejar campos vacíos")
+            return
+
+        try:
+            conn = conectar_bd()
+            cursor = conn.cursor()
+            cursor.execute("UPDATE Carreras SET nombre = %s WHERE id_carrera = %s", (nombre, id_carrera))
+            conn.commit()
+            conn.close()
+            messagebox.showinfo("Éxito", "Carrera actualizada!")
+            self.cargar_datos()
+            self.limpiar_campos()
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo actualizar: {e}")
+
+    def eliminar_carrera(self):
+        id_carrera = self.entry_id.get().strip()
+
+        try:
+            conn = conectar_bd()
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) FROM Alumnos WHERE id_carrera = %s", (id_carrera,))
+            if cursor.fetchone()[0] > 0:
+                messagebox.showwarning("Advertencia", "No puedes eliminar esta carrera porque está relacionada")
+                return
+
+            cursor.execute("DELETE FROM Carreras WHERE id_carrera = %s", (id_carrera,))
+            conn.commit()
+            conn.close()
+            messagebox.showinfo("Éxito", "Carrera eliminada!")
+            self.cargar_datos()
+            self.limpiar_campos()
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo eliminar: {e}")
+
+    def seleccionar_carrera(self, event):
+        selected = self.tree.selection()
+        if selected:
+            values = self.tree.item(selected[0], "values")
+            self.entry_id.delete(0, tk.END)
+            self.entry_id.insert(0, values[0])
+            self.entry_nombre.delete(0, tk.END)
+            self.entry_nombre.insert(0, values[1])
+            self.btn_guardar.config(state="disabled")
+            self.btn_actualizar.config(state="normal")
+            self.btn_eliminar.config(state="normal")
+
+    def limpiar_campos(self):
+        self.entry_id.delete(0, tk.END)
+        self.entry_nombre.delete(0, tk.END)
+        self.btn_guardar.config(state="disabled")
+        self.btn_actualizar.config(state="disabled")
+        self.btn_eliminar.config(state="disabled")
+
+    def cargar_datos(self):
+        try:
+            conn = conectar_bd()
+            cursor = conn.cursor()
+            cursor.execute("SELECT id_carrera, nombre FROM Carreras")
+            carreras = cursor.fetchall()
+            conn.close()
+
+            for row in self.tree.get_children():
+                self.tree.delete(row)
+
+            for carrera in carreras:
+                self.tree.insert("", tk.END, values=carrera)
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudieron cargar los datos: {e}")

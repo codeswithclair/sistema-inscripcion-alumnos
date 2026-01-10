@@ -1,0 +1,114 @@
+self.menu_bar = tk.Menu(self)
+
+
+        self.catalogos_menu = tk.Menu(self.menu_bar, tearoff=0, bg="#f0f4f7")
+        self.catalogos_menu.add_command(label="Carreras", command=self.abrir_carreras)
+
+        self.menu_bar.add_cascade(label="Catálogos", menu=self.catalogos_menu)
+
+        # menu a ven
+        self.config(menu=self.menu_bar)
+
+
+       def guardar(self):
+        id_insc = self.generar_id_inscripcion()
+        id_alumno = self.entry_control.get().strip()
+        id_inst = self.instituciones.get(self.combo_inst.get())
+        id_carrera = self.carreras.get(self.combo_carrera.get())
+
+        if not id_insc or not id_alumno or not id_inst or not id_carrera:
+            messagebox.showwarning("advertencia", "faltan campos obligatorios")
+            return
+
+        try:
+            conn = conectar_bd()
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO inscripcion (id_inscripcion, id_alumno, id_carrera, id_institucion, fecha_inscripcion)
+                VALUES (%s, %s, %s, %s, CURDATE())
+            """, (id_insc, id_alumno, id_carrera, id_inst))
+            conn.commit()
+            conn.close()
+            messagebox.showinfo("ok", f"inscripción guardada con id {id_insc}")
+            self.cargar_tabla()
+        except Exception as e:
+            messagebox.showerror("error", f"no se pudo guardar: {e}")
+
+
+
+    def eliminar(self):
+        id_alumno = self.entry_control.get().strip()
+        if not id_alumno:
+            return
+        try:
+            conn = conectar_bd()
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM inscripcion WHERE id_alumno = %s", (id_alumno,))
+            conn.commit()
+            conn.close()
+            messagebox.showinfo("ok", "inscripción eliminada")
+            self.cargar_tabla()
+        except Exception as e:
+            messagebox.showerror("error", f"no se pudo eliminar: {e}")
+
+          try:
+            conn = conectar_bd()
+            cursor = conn.cursor()
+            cursor.execute("""
+                UPDATE inscripcion
+                SET id_institucion = %s, id_carrera = %s
+                WHERE id_alumno = %s
+            """, (id_inst, id_carrera, id_alumno))
+            conn.commit()
+            conn.close()
+
+             if cursor.rowcount > 0:
+                messagebox.showinfo("ok", "inscripción modificada")
+                self.cargar_tabla()
+
+            else:
+                messagebox.showwarning("no existe", "no hay inscripción registrada para este alumno")
+        except Exception as e:
+            messagebox.showerror("error", f"no se pudo modificar: {e}")
+
+
+            def guardar(self):
+        id_insc = self.generar_id_inscripcion()
+        id_alumno = self.entry_control.get().strip()
+        id_inst = self.instituciones.get(self.combo_inst.get())
+        id_carrera = self.carreras.get(self.combo_carrera.get())
+
+        if not id_insc or not id_alumno or not id_inst or not id_carrera:
+            messagebox.showwarning("advertencia", "faltan campos obligatorios")
+            return
+
+        try:
+            conn = conectar_bd()
+            cursor = conn.cursor()
+
+            # VALIDAR DUPLICADO
+            cursor.execute("""
+                SELECT * FROM inscripcion
+                WHERE id_alumno = %s AND id_carrera = %s AND id_institucion = %s
+            """, (id_alumno, id_carrera, id_inst))
+            ya_existe = cursor.fetchone()
+            if ya_existe:
+                messagebox.showwarning("advertencia", "ese alumno ya está inscrito en esa carrera e institución")
+                conn.close()
+                return
+
+            # GUARDAR
+            cursor.execute("""
+                INSERT INTO inscripcion (id_inscripcion, id_alumno, id_carrera, id_institucion, fecha_inscripcion)
+                VALUES (%s, %s, %s, %s, CURDATE())
+            """, (id_insc, id_alumno, id_carrera, id_inst))
+            conn.commit()
+            conn.close()
+
+            messagebox.showinfo("ok", f"inscripción guardada con id {id_insc}")
+            self.cargar_tabla()
+        except Exception as e:
+            messagebox.showerror("error", f"no se pudo guardar: {e}")
+
+
+

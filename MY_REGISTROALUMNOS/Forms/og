@@ -1,0 +1,11 @@
+# --- Tabla de inscripciones
+        self.tree = ttk.Treeview(self, columns=("id", "alumno", "nombre", "paterno", "materno", "institucion", "carrera"), show="headings", height=10)
+        self.tree.pack(padx=20, pady=10, fill="both", expand=True)
+
+        for col, name in zip(("id", "alumno", "nombre", "paterno", "materno", "institucion", "carrera"),
+                             ["id", "control", "nombre", "paterno", "materno", "tec", "carrera"]):
+            self.tree.heading(col, text=name)
+            self.tree.column(col, width=100)
+
+        self.cargar_instituciones()
+        self.cargar_tabla()
